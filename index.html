@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmolLM Chat</title>
+  <style>
+    :root {
+      --bg: #0a0f1f;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --user: #a78bfa;
+      --ai: #22d3ee;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --border: #e5e7eb;
+      --text: #020617;
+      --muted: #475569;
+      --user: #7c3aed;
+      --ai: #0891b2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      height: 92vh;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar h3 {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chat-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .chat-item.active {
+      background: color-mix(in srgb, var(--user) 20%, transparent);
+      border-color: var(--user);
+    }
+
+    .sidebar button {
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, var(--user), var(--ai));
+      color: white;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
+    }
+
+    .sidebar button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+      opacity: 0.95;
+    }
+
+    .sidebar button:active {
+      transform: translateY(0);
+      box-shadow: none;
+      opacity: 0.9;
+    }
+
+    /* Main */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .header small { color: var(--muted); font-weight: 400; }
+
+    .header .actions button {
+      margin-left: 6px;
+    }
+
+    .messages {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bubble {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: color-mix(in srgb, var(--user) 20%, transparent);
+      border: 1px solid var(--user);
+      color: var(--user);
+      border-bottom-right-radius: 4px;
+    }
+
+    .ai {
+      align-self: flex-start;
+      background: color-mix(in srgb, var(--ai) 15%, transparent);
+      border: 1px solid var(--ai);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .system {
+      align-self: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* Settings */
+    .settings {
+      display: flex;
+      gap: 10px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    .settings label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .settings input {
+      width: 60px;
+    }
+
+    .input {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .input input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    .input button {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--user), var(--ai));
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
+    }
+
+    .input button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+
+    .input button:active {
+      transform: translateY(0);
+      box-shadow: none;
+      opacity: 0.9;
+    }
+
+    .input button:disabled { opacity: 0.5; }
+      
+    /* Mobile responsiveness */
+    @media (max-width: 768px) {
+      .app {
+        grid-template-columns: 1fr;
+        height: 100vh;
+        border-radius: 0;
+      }
+
+      .sidebar {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+
+      .chat-list {
+        flex-direction: row;
+        gap: 8px;
+      }
+
+      .chat-item {
+        white-space: nowrap;
+      }
+
+      .settings {
+        overflow-x: auto;
+      }
+
+      .input {
+        position: sticky;
+        bottom: 0;
+        background: var(--panel);
+      }
+    }
+
+</style>
+</head>
+<body data-theme="dark">
+<div class="app">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h3>Chats</h3>
+    <div id="chatList" class="chat-list"></div>
+    <button id="newChat">+ New Chat</button>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="header">
+      <div>SmolLM Chat <small>local • offline</small></div>
+      <div class="actions">
+        <button id="theme">Theme</button>
+        <button id="load">Load</button>
+      </div>
+    </div>
+
+    <div id="messages" class="messages"></div>
+
+    <div class="settings">
+      <label>Temp <input id="temp" type="number" step="0.1" value="0.7"></label>
+      <label>Top‑P <input id="topP" type="number" step="0.1" value="0.9"></label>
+      <label>MaxTok <input id="maxTok" type="number" value="512"></label>
+    </div>
+
+    <div class="input">
+      <input id="prompt" placeholder="Message SmolLM…" disabled />
+      <button id="send" disabled>Send</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as webllm from "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm";
+
+const messagesEl = document.getElementById('messages');
+const prompt = document.getElementById('prompt');
+const send = document.getElementById('send');
+const loadBtn = document.getElementById('load');
+const themeBtn = document.getElementById('theme');
+const chatList = document.getElementById('chatList');
+const newChatBtn = document.getElementById('newChat');
+
+const tempInput = document.getElementById('temp');
+const topPInput = document.getElementById('topP');
+const maxTokInput = document.getElementById('maxTok');
+
+let engine;
+let chats = [];
+let activeChat = 0;
+
+function renderChats() {
+  chatList.innerHTML = '';
+  chats.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'chat-item' + (i === activeChat ? ' active' : '');
+    div.textContent = c.title;
+    div.onclick = () => { activeChat = i; render(); };
+    chatList.appendChild(div);
+  });
+}
+
+function render() {
+  messagesEl.innerHTML = '';
+  chats[activeChat].messages.forEach(m => add(m.role, m.content));
+  renderChats();
+}
+
+function add(role, text) {
+  const div = document.createElement('div');
+  div.className = role === 'system' ? 'system' : `bubble ${role}`;
+  div.textContent = text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function newChat() {
+  chats.push({ title: `Chat ${chats.length + 1}`, messages: [] });
+  activeChat = chats.length - 1;
+  render();
+}
+
+newChat();
+
+newChatBtn.onclick = newChat;
+
+themeBtn.onclick = () => {
+  document.body.dataset.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+
+loadBtn.onclick = async () => {
+  loadBtn.disabled = true;
+  engine = new webllm.MLCEngine();
+  await engine.reload('SmolLM2-360M-Instruct-q4f32_1-MLC');
+  prompt.disabled = false;
+  send.disabled = false;
+  chats[activeChat].messages.push({ role: 'system', content: 'Model loaded.' });
+  render();
+};
+
+send.onclick = async () => {
+  const text = prompt.value.trim();
+  if (!text) return;
+  prompt.value = '';
+
+  chats[activeChat].messages.push({ role: 'user', content: text });
+  render();
+
+  const res = await engine.chat.completions.create({
+    messages: chats[activeChat].messages,
+    temperature: Number(tempInput.value),
+    top_p: Number(topPInput.value),
+    max_tokens: Number(maxTokInput.value)
+  });
+
+  chats[activeChat].messages.push({ role: 'assistant', content: res.choices[0].message.content });
+  render();
+};
+</script>
+</body>
+</html>
